@@ -139,15 +139,11 @@ def main():
         f.write(f"file '{(FRAMES / f'scene_{len(SCENES):02d}.png').resolve()}'\n")
 
     duration = len(SCENES) * SCENE_SECONDS
-    frames_per_scene = SCENE_SECONDS * FPS
     silent = OUT / "silent.mp4"
     run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-vf",
-        f"scale={W}:{H},format=yuv420p,"
-        f"zoompan=z='min(zoom+0.0007,1.04)':d={frames_per_scene}:"
-        f"s={W}x{H}:fps={FPS}",
-        "-frames:v", str(duration * FPS), "-r", str(FPS),
+        "-vf", f"fps={FPS},scale={W}:{H},format=yuv420p",
+        "-t", str(duration), "-frames:v", str(duration * FPS), "-r", str(FPS),
         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(silent)
     ])
 
