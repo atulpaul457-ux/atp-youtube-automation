@@ -34,6 +34,10 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip pillow
 
+      - name: Fetch public India trending search topics
+        continue-on-error: true
+        run: python scripts/fetch_trends.py
+
       - name: Generate today's original story and metadata
         run: python scripts/generate_ideas.py
 
@@ -50,5 +54,7 @@ jobs:
             output/captions-hi.srt
             output/daily-shorts-idea-pack.md
             output/daily-short.json
+            output/trending-topics-in.json
+            output/trending-topics-in.md
           if-no-files-found: error
           retention-days: 7
