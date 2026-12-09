@@ -281,9 +281,9 @@ def main():
     concat = OUT / "frames.txt"
     with concat.open("w", encoding="utf-8") as f:
         for frame in frame_paths:
-            f.write(f"file '{frame.resolve()}'\\n")
-            f.write(f"duration {SCENE_SECONDS}\\n")
-        f.write(f"file '{frame_paths[-1].resolve()}'\\n")
+            f.write(f"file '{frame.resolve()}'\n")
+            f.write(f"duration {SCENE_SECONDS}\n")
+        f.write(f"file '{frame_paths[-1].resolve()}'\n")
 
     duration = len(frame_paths) * SCENE_SECONDS
     silent = OUT / "silent.mp4"
