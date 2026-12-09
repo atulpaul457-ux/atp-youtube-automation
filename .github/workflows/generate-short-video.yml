@@ -2,6 +2,10 @@ name: Generate Daily Short Video
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/render_short.py'
+      - '.github/workflows/generate-short-video.yml'
   schedule:
     - cron: "45 3 * * *" # 09:15 IST daily
 
