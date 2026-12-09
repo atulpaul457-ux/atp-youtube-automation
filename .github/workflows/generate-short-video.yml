@@ -37,7 +37,7 @@ jobs:
       - name: Generate today's original story and metadata
         run: python scripts/generate_ideas.py
 
-      - name: Render vertical Short and thumbnail
+      - name: Render vertical Short, thumbnail and subtitles
         run: python scripts/render_short.py
 
       - name: Upload complete publishing pack
@@ -47,6 +47,7 @@ jobs:
           path: |
             output/atp-daily-short.mp4
             output/thumbnail.jpg
+            output/captions-hi.srt
             output/daily-shorts-idea-pack.md
             output/daily-short.json
           if-no-files-found: error
