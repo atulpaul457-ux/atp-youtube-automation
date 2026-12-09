@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'scripts/render_short.py'
+      - 'scripts/generate_ideas.py'
       - '.github/workflows/generate-short-video.yml'
   schedule:
     - cron: "45 3 * * *" # 09:15 IST daily
@@ -15,7 +16,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -33,13 +34,20 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip pillow
 
-      - name: Render vertical Short
+      - name: Generate today's original story and metadata
+        run: python scripts/generate_ideas.py
+
+      - name: Render vertical Short and thumbnail
         run: python scripts/render_short.py
 
-      - name: Upload finished MP4
+      - name: Upload complete publishing pack
         uses: actions/upload-artifact@v4
         with:
-          name: atp-daily-short-video
-          path: output/atp-daily-short.mp4
+          name: atp-daily-short-publishing-pack
+          path: |
+            output/atp-daily-short.mp4
+            output/thumbnail.jpg
+            output/daily-shorts-idea-pack.md
+            output/daily-short.json
           if-no-files-found: error
           retention-days: 7
