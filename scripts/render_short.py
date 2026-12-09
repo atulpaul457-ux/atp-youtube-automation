@@ -48,6 +48,18 @@ def font(size):
     return ImageFont.truetype(font_path(), size, layout_engine=ImageFont.Layout.RAQM)
 
 
+def latin_font(size):
+    # Use a Latin-capable font for English labels; the Devanagari font may lack these glyphs.
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    for candidate in candidates:
+        if Path(candidate).exists():
+            return ImageFont.truetype(candidate, size)
+    raise RuntimeError("No Latin font was found for the English labels.")
+
+
 def wrap(text, selected_font, max_width):
     words = text.split()
     lines = []
@@ -85,10 +97,10 @@ def make_frame(index, title, caption):
     for y in (365, 435, 505):
         d.ellipse((188, y, 208, y + 20), fill=(38, 150, 105))
 
-    small = font(25)
+    small = latin_font(25)
     headline = font(54)
     body = font(34)
-    footer = font(22)
+    footer = latin_font(22)
 
     d.rounded_rectangle((42, 58, 220, 116), radius=20, fill=(32, 160, 130))
     d.text((60, 70), f"SCENE {index + 1}/6", font=small, fill="white")
