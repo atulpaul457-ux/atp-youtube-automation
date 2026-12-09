@@ -1,38 +1,49 @@
 # ATP YouTube Automation
 
-Free-first GitHub Actions pipeline for original Hindi YouTube Shorts.
+Free-first GitHub Actions pipeline for the ATP Shorts channel: https://www.youtube.com/@atp-r4d
 
-Channel: https://www.youtube.com/@atp-r4d
+## Daily video workflow
 
-## Daily automation
-
-The **Generate Daily Short Video** workflow runs every day at **09:15 IST** and also runs when the story/rendering source or its workflow is changed on the main branch.
+**Generate Daily Short Video** runs at 09:15 IST each day and on relevant source changes.
 
 Each run:
-1. Selects an original Hindi story from the built-in rotating story library based on the calendar date.
-2. Generates a Hindi hook, narration script, six scene captions, title, description, hashtags, tags and JSON metadata.
-3. Draws six distinct illustrated scene cards using a recurring cartoon character.
-4. Produces Hindi eSpeak narration, a vertical 9:16 MP4, a landscape thumbnail and an SRT subtitle file.
-5. Uploads all outputs as the **atp-daily-short-publishing-pack** artifact, retained for 7 days.
+1. Fetches public Google Trends India search topics (best-effort; fallback is recorded if the feed is unavailable).
+2. Selects an original Hindi story from the built-in date-rotating story library.
+3. Creates a Hindi hook, narration, six scene captions, title, description, hashtags, tags and JSON metadata.
+4. Draws six illustrated 9:16 scenes with a recurring cartoon character.
+5. Creates Hindi synthetic narration, a 42-second 720x1280 MP4 at 25 FPS, thumbnail and SRT subtitles.
+6. Uploads a complete artifact retained for 7 days.
 
-## Outputs
+### Artifact files
 
-- `output/atp-daily-short.mp4` — 42-second, 720x1280, 25 FPS video with Hindi audio.
-- `output/thumbnail.jpg` — generated landscape thumbnail artwork.
-- `output/captions-hi.srt` — editable Hindi subtitle file.
-- `output/daily-shorts-idea-pack.md` — readable publishing copy and metadata.
-- `output/daily-short.json` — structured story and publishing metadata.
+- `atp-daily-short.mp4` — rendered video.
+- `thumbnail.jpg` — landscape thumbnail.
+- `captions-hi.srt` — editable Hindi subtitles.
+- `daily-shorts-idea-pack.md` — title, script, description and publishing notes.
+- `daily-short.json` — structured metadata.
+- `trending-topics-in.md/json` — live India search-topic snapshot when the public feed is reachable.
 
-## Where to get the daily pack
+Open the repository's Actions tab, choose the latest successful **Generate Daily Short Video** run, and download **atp-daily-short-publishing-pack**.
 
-Open the repository's **Actions** tab, choose the latest successful **Generate Daily Short Video** run, and download the artifact named **atp-daily-short-publishing-pack**. The workflow runs on its own schedule; manual runs are optional.
+## YouTube upload workflow (manual and opt-in)
 
-## Publishing and account access
+A separate **Upload Latest Short to YouTube** workflow exists. It is deliberately manual and defaults to **private** visibility.
 
-The workflow does **not** publish to YouTube automatically. Automatic publishing requires the channel owner to authorize a Google OAuth application and provide the appropriate credentials/secrets. No passwords or tokens should be committed to this repository. Until that authorization is deliberately configured, review the video and publish it through YouTube Studio.
+It requires the channel owner to:
+1. Create/authorize a Google OAuth client for the YouTube Data API.
+2. Add a valid OAuth user token JSON as the repository Actions secret `YOUTUBE_TOKEN_JSON`.
+3. Run the upload workflow manually and supply the successful source run ID.
+4. Review the resulting private upload before changing its visibility in YouTube Studio.
+
+Public uploads are blocked unless the repository variable `ALLOW_PUBLIC_UPLOAD` is explicitly set to `yes`. Never put OAuth tokens, passwords or API secrets in source files or chat. No YouTube account is connected by this repository change alone.
 
 ## Honest limitations
 
-This is a free programmatic illustrated-video renderer, not a cinematic AI video generator. It creates illustrated scene cards, Hindi synthetic narration and captions. It does not use paid video APIs, guarantee views or subscribers, or analyze private channel analytics. The built-in story library rotates original templates; it does not perform live trend research or generate unlimited new plots.
+- The renderer creates programmatic illustrated scenes, not cinematic AI-generated footage.
+- The story selection rotates a finite library of original templates; it is not unlimited creative generation.
+- Google Trends is a search-interest signal, not YouTube view analytics or a guarantee of virality. Feed access can fail.
+- The workflow does not read private channel analytics, guarantee views/subscribers, or publish videos automatically.
+- Hindi eSpeak narration is synthetic and should be reviewed for pronunciation and story quality.
+- YouTube upload requires owner-authorized OAuth credentials and is not active until those are configured.
 
-Always review narration pronunciation, story quality, thumbnail and video before publishing. Use only music and visuals you have permission to use.
+Review every video and its metadata before publication. Use only media you have permission to use.
