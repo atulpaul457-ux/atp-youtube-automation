@@ -271,7 +271,7 @@ def main():
             caption,
             ""
         ])
-    (OUT / "captions-hi.srt").write_text("\\n".join(subtitle_lines), encoding="utf-8")
+    (OUT / "captions-hi.srt").write_text("\n".join(subtitle_lines), encoding="utf-8")
 
     # Landscape thumbnail made from the opening illustration, with title text.
     thumb = Image.new("RGB", (1280, 720), BG_TOP)
