@@ -6,6 +6,7 @@ on:
     paths:
       - 'scripts/render_short.py'
       - 'scripts/generate_ideas.py'
+      - 'scripts/fetch_trends.py'
       - '.github/workflows/generate-short-video.yml'
   schedule:
     - cron: "45 3 * * *" # 09:15 IST daily
