@@ -1,9 +1,11 @@
 from pathlib import Path
 import subprocess
 import textwrap
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features
 
 W, H = 720, 1280
+FPS = 25
+SCENE_SECONDS = 7
 OUT = Path("output")
 FRAMES = OUT / "frames"
 OUT.mkdir(exist_ok=True)
@@ -25,89 +27,139 @@ NARRATION = (
     "आज रात इसे ज़रूर आज़माइए। छोटी आदतें अच्छे बदलाव की शुरुआत हो सकती हैं।"
 )
 
-def font(size):
-    candidates = [
-        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
-    for p in candidates:
-        if Path(p).exists():
-            return ImageFont.truetype(p, size)
-    return ImageFont.load_default()
 
-def wrap(text, width=22):
-    return "\n".join(textwrap.wrap(text, width=width))
+def font_path():
+    # Ask fontconfig for the installed Devanagari font instead of assuming one filename.
+    result = subprocess.run(
+        ["fc-match", "-f", "%{file}", "Noto Sans Devanagari"],
+        check=True, capture_output=True, text=True
+    )
+    path = result.stdout.strip()
+    if not path or not Path(path).exists():
+        raise RuntimeError("Noto Sans Devanagari font was not found.")
+    return path
+
+
+def font(size):
+    if not features.check_feature("raqm"):
+        raise RuntimeError(
+            "Pillow was built without RAQM text shaping; Hindi rendering cannot be guaranteed."
+        )
+    return ImageFont.truetype(font_path(), size, layout_engine=ImageFont.Layout.RAQM)
+
+
+def wrap(text, selected_font, max_width):
+    words = text.split()
+    lines = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and selected_font.getlength(candidate) > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return "\n".join(lines)
+
 
 def make_frame(index, title, caption):
     im = Image.new("RGB", (W, H), (15, 25, 48))
     px = im.load()
     for y in range(H):
         t = y / H
-        c = (int(17 + 25*t), int(31 + 10*t), int(62 + 48*t))
+        c = (int(17 + 25 * t), int(31 + 10 * t), int(62 + 48 * t))
         for x in range(W):
             px[x, y] = c
+
     d = ImageDraw.Draw(im)
-    # Decorative orbit shapes and a simple notebook illustration.
     d.ellipse((470, 110, 760, 400), outline=(75, 125, 190), width=5)
     d.ellipse((-130, 850, 210, 1190), outline=(55, 105, 160), width=5)
-    d.rounded_rectangle((155, 300, 565, 710), radius=34, fill=(238, 226, 195), outline=(255,255,255), width=5)
-    d.line((210, 380, 510, 380), fill=(110, 130, 150), width=5)
-    d.line((210, 450, 510, 450), fill=(110, 130, 150), width=5)
-    d.line((210, 520, 460, 520), fill=(110, 130, 150), width=5)
-    d.line((210, 590, 480, 590), fill=(110, 130, 150), width=5)
-    d.ellipse((188, 365, 208, 385), fill=(38, 150, 105))
-    d.ellipse((188, 435, 208, 455), fill=(38, 150, 105))
-    d.ellipse((188, 505, 208, 525), fill=(38, 150, 105))
-    # Scene marker
-    d.rounded_rectangle((42, 58, 190, 112), radius=20, fill=(32, 160, 130))
-    d.text((66, 68), f"SCENE {index+1}/6", font=font(25), fill="white")
-    # Headline and caption
-    d.multiline_text((W//2, 805), wrap(title, 18), font=font(54), fill=(255,255,255),
-                     anchor="mm", align="center", spacing=12, stroke_width=1, stroke_fill=(20,30,50))
-    d.multiline_text((W//2, 1035), wrap(caption, 25), font=font(34), fill=(225,238,250),
-                     anchor="mm", align="center", spacing=14)
-    d.text((W//2, 1210), "ATP • DAILY SHORTS", font=font(22), fill=(150,190,220), anchor="mm")
-    path = FRAMES / f"scene_{index+1:02d}.png"
+    d.rounded_rectangle(
+        (155, 300, 565, 710), radius=34,
+        fill=(238, 226, 195), outline=(255, 255, 255), width=5
+    )
+    for y, end_x in [(380, 510), (450, 510), (520, 460), (590, 480)]:
+        d.line((210, y, end_x, y), fill=(110, 130, 150), width=5)
+    for y in (365, 435, 505):
+        d.ellipse((188, y, 208, y + 20), fill=(38, 150, 105))
+
+    small = font(25)
+    headline = font(54)
+    body = font(34)
+    footer = font(22)
+
+    d.rounded_rectangle((42, 58, 220, 116), radius=20, fill=(32, 160, 130))
+    d.text((60, 70), f"SCENE {index + 1}/6", font=small, fill="white")
+
+    d.multiline_text(
+        (W // 2, 805), wrap(title, headline, 630), font=headline,
+        fill=(255, 255, 255), anchor="mm", align="center", spacing=16,
+        stroke_width=1, stroke_fill=(20, 30, 50)
+    )
+    d.multiline_text(
+        (W // 2, 1035), wrap(caption, body, 620), font=body,
+        fill=(225, 238, 250), anchor="mm", align="center", spacing=16
+    )
+    d.text((W // 2, 1210), "ATP • DAILY SHORTS", font=footer,
+           fill=(150, 190, 220), anchor="mm")
+
+    path = FRAMES / f"scene_{index + 1:02d}.png"
     im.save(path)
     return path
 
+
 def run(cmd):
     subprocess.run(cmd, check=True)
+
 
 def main():
     for i, (title, caption) in enumerate(SCENES):
         make_frame(i, title, caption)
 
     voice = OUT / "voice_hi.wav"
-    # eSpeak NG is a free offline speech engine; fall back to English if Hindi voice is unavailable.
     voice_result = subprocess.run(
         ["espeak-ng", "-v", "hi", "-s", "142", "-w", str(voice), NARRATION],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE
     )
     if voice_result.returncode != 0 or not voice.exists() or voice.stat().st_size == 0:
-        run(["espeak-ng", "-v", "en", "-s", "142", "-w", str(voice), NARRATION])
+        raise RuntimeError(
+            "Hindi eSpeak voice is unavailable. Install/enable the Hindi voice; "
+            "English fallback is disabled to avoid producing the wrong-language narration."
+        )
 
     concat = OUT / "frames.txt"
     with concat.open("w", encoding="utf-8") as f:
         for i in range(len(SCENES)):
-            f.write(f"file '{(FRAMES / f'scene_{i+1:02d}.png').resolve()}'\n")
-            f.write("duration 7\n")
+            frame = (FRAMES / f"scene_{i + 1:02d}.png").resolve()
+            f.write(f"file '{frame}'\n")
+            f.write(f"duration {SCENE_SECONDS}\n")
+        # concat demuxer requires the final image to be repeated.
         f.write(f"file '{(FRAMES / f'scene_{len(SCENES):02d}.png').resolve()}'\n")
 
+    duration = len(SCENES) * SCENE_SECONDS
+    frames_per_scene = SCENE_SECONDS * FPS
     silent = OUT / "silent.mp4"
     run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-vf", "scale=720:1280,format=yuv420p,zoompan=z='min(zoom+0.0007,1.04)':d=1:s=720x1280:fps=25",
-        "-t", "42", "-r", "25", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(silent)
+        "-vf",
+        f"scale={W}:{H},format=yuv420p,"
+        f"zoompan=z='min(zoom+0.0007,1.04)':d={frames_per_scene}:"
+        f"s={W}x{H}:fps={FPS}",
+        "-frames:v", str(duration * FPS), "-r", str(FPS),
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(silent)
     ])
+
     final = OUT / "atp-daily-short.mp4"
     run([
         "ffmpeg", "-y", "-i", str(silent), "-i", str(voice),
-        "-filter:a", "apad", "-t", "42", "-c:v", "copy", "-c:a", "aac",
-        "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(final)
+        "-filter:a", "apad", "-t", str(duration), "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "128k", "-shortest",
+        "-movflags", "+faststart", str(final)
     ])
-    print(f"Created video: {final} (target 42 seconds, vertical 9:16)")
+    print(f"Created video: {final} (target {duration} seconds, vertical 9:16)")
+
 
 if __name__ == "__main__":
     main()
