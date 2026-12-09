@@ -255,6 +255,24 @@ def main():
     for i, (title, caption) in enumerate(zip(titles, captions)):
         frame_paths.append(make_frame(i, title, caption, SCENE_KINDS[i], len(titles)))
 
+    # Export editable subtitle file aligned to the six scene cards.
+    def srt_time(seconds):
+        millis = int(round(seconds * 1000))
+        hours, millis = divmod(millis, 3600000)
+        minutes, millis = divmod(millis, 60000)
+        secs, millis = divmod(millis, 1000)
+        return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
+
+    subtitle_lines = []
+    for i, caption in enumerate(captions):
+        subtitle_lines.extend([
+            str(i + 1),
+            f"{srt_time(i * SCENE_SECONDS)} --> {srt_time((i + 1) * SCENE_SECONDS)}",
+            caption,
+            ""
+        ])
+    (OUT / "captions-hi.srt").write_text("\\n".join(subtitle_lines), encoding="utf-8")
+
     # Landscape thumbnail made from the opening illustration, with title text.
     thumb = Image.new("RGB", (1280, 720), BG_TOP)
     first = Image.open(frame_paths[0]).convert("RGB")
