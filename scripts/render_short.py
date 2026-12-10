@@ -144,6 +144,17 @@ def draw_character(d, cx, cy, pose="standing", scale=1.0):
         line([(58,18),(91,45),(100,73)], fill=SKIN, width=18)
 
 
+
+def draw_companion(d, cx, cy, pose="standing", scale=0.72, shirt=(90, 190, 214), hair=(67, 48, 38), skin=(218, 161, 119)):
+    """Draw a visually distinct supporting character using the same rig."""
+    global SHIRT, HAIR, SKIN
+    old = (SHIRT, HAIR, SKIN)
+    SHIRT, HAIR, SKIN = shirt, hair, skin
+    try:
+        draw_character(d, cx, cy, pose, scale)
+    finally:
+        SHIRT, HAIR, SKIN = old
+
 def draw_clock(d, x, y):
     d.ellipse((x-58,y-58,x+58,y+58), fill=CREAM, outline=INK, width=6)
     d.line((x,y,x,y-34), fill=INK, width=7)
@@ -173,7 +184,9 @@ def draw_scene_art(im, kind):
         d.text((490,360), "?", font=latin_font(100), fill=YELLOW)
     elif kind == "idea":
         d.rounded_rectangle((75,400,645,690), radius=36, fill=(74,101,132), outline=INK, width=7)
+        draw_companion(d, 145, 510, "standing", 0.76, shirt=(111, 190, 132), hair=(35, 31, 28))
         draw_character(d, 330, 480, "idea", 1.12)
+        draw_companion(d, 555, 515, "standing", 0.76, shirt=(105, 145, 220), hair=(82, 49, 35), skin=(174, 111, 77))
         d.ellipse((480,260,600,380), fill=YELLOW, outline=(255,235,160), width=8)
         for a in range(0,360,45):
             x1=540+75*math.cos(math.radians(a)); y1=320+75*math.sin(math.radians(a))
@@ -182,6 +195,7 @@ def draw_scene_art(im, kind):
     elif kind == "write":
         draw_notebook(d, 380, 470, False)
         draw_character(d, 175, 475, "write", 0.95)
+        draw_companion(d, 575, 500, "standing", 0.78, shirt=(111, 190, 132), hair=(35, 31, 28))
         d.line((490,365,560,300), fill=(230,111,88), width=13)
         d.polygon([(560,300),(574,282),(568,316)], fill=YELLOW)
     elif kind == "sleep":
@@ -197,11 +211,13 @@ def draw_scene_art(im, kind):
         d.ellipse((470,145,625,300), fill=YELLOW)
         draw_notebook(d, 500, 480, True)
         draw_character(d, 190, 470, "standing", 1.0)
+        draw_companion(d, 365, 505, "standing", 0.76, shirt=(105, 145, 220), hair=(82, 49, 35), skin=(174, 111, 77))
         d.rounded_rectangle((75,320,290,390), radius=24, fill=TEAL)
         d.text((105,337), "GO!", font=latin_font(34), fill="white")
     else:
         draw_notebook(d, 355, 465, True)
         draw_character(d, 175, 470, "success", 0.95)
+        draw_companion(d, 575, 490, "success", 0.78, shirt=(111, 190, 132), hair=(35, 31, 28))
         for x,y in [(105,300),(570,330),(540,610),(115,640)]:
             d.line((x-14,y,x+14,y), fill=YELLOW, width=7)
             d.line((x,y-14,x,y+14), fill=YELLOW, width=7)
@@ -307,7 +323,7 @@ def main():
     silent = OUT / "silent.mp4"
     run([
         "ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),
-        "-vf",f"fps={FPS},scale={W}:{H},format=yuv420p",
+        "-vf",f"zoompan=z=1+0.00045*on:d={SCENE_SECONDS*FPS}:s={W}x{H}:fps={FPS},format=yuv420p",
         "-t",str(duration),"-frames:v",str(duration*FPS),"-r",str(FPS),
         "-c:v","libx264","-pix_fmt","yuv420p",str(silent)
     ])
@@ -317,7 +333,7 @@ def main():
         "-filter:a","apad","-t",str(duration),"-c:v","copy",
         "-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(final)
     ])
-    print(f"Created illustrated video: {final} ({duration}s, {W}x{H}, {FPS}fps)")
+    print(f"Created multi-character illustrated motion video: {final} ({duration}s, {W}x{H}, {FPS}fps). This is not AI-generated footage.")
 
 
 if __name__ == "__main__":
