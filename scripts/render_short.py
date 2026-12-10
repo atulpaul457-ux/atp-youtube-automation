@@ -334,7 +334,7 @@ def main():
     silent = OUT / "silent.mp4"
     run([
         "ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),
-        "-vf",f"zoompan=z=1+0.00045*on:d={SCENE_SECONDS*FPS}:s={W}x{H}:fps={FPS},tpad=stop_mode=clone:stop_duration={extra_duration},format=yuv420p",
+        "-vf",f"zoompan=z='min(1+0.00003*on,1.08)':d=1:s={W}x{H}:fps={FPS},tpad=stop_mode=clone:stop_duration={extra_duration},format=yuv420p",
         "-t",str(duration),"-r",str(FPS),
         "-c:v","libx264","-pix_fmt","yuv420p",str(silent)
     ])
