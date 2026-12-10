@@ -60,6 +60,9 @@ jobs:
       - name: Render vertical Short, thumbnail and subtitles
         run: python scripts/render_short.py
 
+      - name: Animate characters frame by frame
+        run: python scripts/animate_characters.py
+
       - name: Upload complete publishing pack
         uses: actions/upload-artifact@v4
         with:
