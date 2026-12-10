@@ -315,6 +315,11 @@ def main():
     with wave.open(str(voice), "rb") as wav_file:
         audio_duration = wav_file.getnframes() / float(wav_file.getframerate())
 
+    frame_paths = [
+        make_frame(i, titles[i], captions[i], SCENE_KINDS[i], len(SCENE_KINDS))
+        for i in range(len(SCENE_KINDS))
+    ]
+
     concat = OUT / "frames.txt"
     with concat.open("w", encoding="utf-8") as f:
         for frame in frame_paths:
