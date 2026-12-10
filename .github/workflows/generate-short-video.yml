@@ -37,13 +37,18 @@ jobs:
 
       - name: Download Hindi neural voice model
         run: |
-          mkdir -p output/voices
-          curl --fail --location --retry 3 \
-            https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx \
-            --output output/voices/hi_IN-rohan-medium.onnx
-          curl --fail --location --retry 3 \
-            https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx.json \
-            --output output/voices/hi_IN-rohan-medium.onnx.json
+          python - <<'PY'
+          from pathlib import Path
+          from piper_tts.download_voices import download_voice
+          voice_dir = Path("output/voices")
+          voice_dir.mkdir(parents=True, exist_ok=True)
+          download_voice("hi_IN-rohan-medium", voice_dir)
+          model = voice_dir / "hi_IN-rohan-medium.onnx"
+          config = voice_dir / "hi_IN-rohan-medium.onnx.json"
+          if not model.is_file() or not config.is_file():
+              raise SystemExit("Hindi Piper voice model download did not produce both required files.")
+          print(f"Verified Hindi neural voice: {model} ({model.stat().st_size} bytes)")
+          PY
 
       - name: Fetch public India trending search topics
         continue-on-error: true
