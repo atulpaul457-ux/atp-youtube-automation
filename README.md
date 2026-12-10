@@ -10,7 +10,7 @@ Each run:
 1. Fetches public Google Trends India search topics (best-effort; fallback is recorded if the feed is unavailable).
 2. Selects an original Hindi story from the built-in date-rotating story library.
 3. Creates a Hindi hook, narration, six scene captions, title, description, hashtags, tags and JSON metadata.
-4. Draws six illustrated 9:16 scenes with a recurring cartoon character.
+4. Draws six illustrated 9:16 scenes, with multiple distinct supporting characters in group scenes and a slow zoom camera effect.
 5. Creates Hindi synthetic narration, a 42-second 720x1280 MP4 at 25 FPS, thumbnail and SRT subtitles.
 6. Uploads a complete artifact retained for 7 days.
 
@@ -39,11 +39,11 @@ Public uploads are blocked unless the repository variable `ALLOW_PUBLIC_UPLOAD` 
 
 ## Honest limitations
 
-- The renderer creates programmatic illustrated scenes, not cinematic AI-generated footage.
+- The renderer creates programmatic cartoon illustrations with multiple characters in selected scenes and a slow camera zoom; it is still not true AI-generated 3D animation or character-to-character animated acting.
 - The story selection rotates a finite library of original templates; it is not unlimited creative generation.
 - Google Trends is a search-interest signal, not YouTube view analytics or a guarantee of virality. Feed access can fail.
 - The workflow does not read private channel analytics, guarantee views/subscribers, or publish videos automatically.
-- Hindi eSpeak narration is synthetic and should be reviewed for pronunciation and story quality.
+- Hindi eSpeak narration is synthetic and may sound robotic; review pronunciation and audio timing before publishing. A natural human-like voice requires a suitable voice-generation provider.
 - YouTube upload requires owner-authorized OAuth credentials and is not active until those are configured.
 
 Review every video and its metadata before publication. Use only media you have permission to use.
