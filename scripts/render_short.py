@@ -334,8 +334,8 @@ def main():
     silent = OUT / "silent.mp4"
     run([
         "ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),
-        "-vf",f"zoompan=z='min(1+0.00003*on,1.08)':d=1:s={W}x{H}:fps={FPS},tpad=stop_mode=clone:stop_duration={extra_duration},format=yuv420p",
-        "-t",str(duration),"-r",str(FPS),
+        "-vf",f"zoompan=z='min(1+0.00003*on,1.08)':d={SCENE_SECONDS*FPS}:s={W}x{H}:fps={FPS},tpad=stop_mode=clone:stop_duration={extra_duration},format=yuv420p",
+        "-t",str(duration),"-r",str(FPS),"-frames:v",str(duration*FPS),
         "-c:v","libx264","-pix_fmt","yuv420p",str(silent)
     ])
     final = OUT / "atp-daily-short.mp4"
@@ -344,6 +344,29 @@ def main():
         "-filter:a","apad","-t",str(duration),"-c:v","copy",
         "-c:a","aac","-b:a","160k","-movflags","+faststart",str(final)
     ])
+
+    # Validate both streams before publishing: a successful FFmpeg exit alone
+    # does not guarantee that the still-image pipeline produced the full video.
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries",
+         "stream=codec_type,duration,width,height", "-of", "json", str(final)],
+        check=True, capture_output=True, text=True
+    )
+    streams = json.loads(probe.stdout).get("streams", [])
+    video_stream = next((item for item in streams if item.get("codec_type") == "video"), None)
+    audio_stream = next((item for item in streams if item.get("codec_type") == "audio"), None)
+    if not video_stream or not audio_stream:
+        raise RuntimeError("Final MP4 is missing its video or audio stream.")
+    video_duration = float(video_stream.get("duration", 0))
+    audio_stream_duration = float(audio_stream.get("duration", 0))
+    if video_duration < duration - 0.15 or audio_stream_duration < audio_duration - 0.15:
+        raise RuntimeError(
+            f"Final MP4 failed duration check: video={video_duration:.2f}s, "
+            f"audio={audio_stream_duration:.2f}s, expected at least {duration}s."
+        )
+    if int(video_stream.get("width", 0)) != W or int(video_stream.get("height", 0)) != H:
+        raise RuntimeError("Final MP4 dimensions are not 720x1280.")
+
     print(f"Created multi-character illustrated motion video with Piper Hindi neural narration: {final} ({duration}s, {W}x{H}, {FPS}fps). This is not AI-generated footage.")
 
 
