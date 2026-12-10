@@ -1,6 +1,7 @@
 from pathlib import Path
 import math
 import subprocess
+import wave
 from PIL import Image, ImageDraw, ImageFont, features
 
 W, H = 720, 1280
@@ -302,15 +303,23 @@ def main():
     thumb.save(OUT / "thumbnail.jpg", quality=92)
 
     voice = OUT / "voice_hi.wav"
-    voice_result = subprocess.run(
-        ["espeak-ng", "-v", "hi", "-s", "142", "-w", str(voice), narration],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE
-    )
-    if voice_result.returncode != 0 or not voice.exists() or voice.stat().st_size == 0:
+    model = OUT / "voices" / "hi_IN-rohan-medium.onnx"
+    if not model.exists():
         raise RuntimeError(
-            "Hindi eSpeak voice is unavailable. Install/enable the Hindi voice; "
-            "English fallback is disabled to avoid producing the wrong-language narration."
+            "Piper Hindi voice model is missing. The workflow must install piper-tts "
+            "and download hi_IN-rohan-medium before rendering."
         )
+    try:
+        from piper_tts import PiperVoice
+        piper_voice = PiperVoice.load(str(model))
+        with wave.open(str(voice), "wb") as wav_file:
+            piper_voice.synthesize_wav(narration, wav_file)
+    except Exception as exc:
+        raise RuntimeError(f"Piper Hindi neural voice generation failed: {exc}") from exc
+    if not voice.exists() or voice.stat().st_size == 0:
+        raise RuntimeError("Piper did not produce a valid Hindi voice file.")
+    with wave.open(str(voice), "rb") as wav_file:
+        audio_duration = wav_file.getnframes() / float(wav_file.getframerate())
 
     concat = OUT / "frames.txt"
     with concat.open("w", encoding="utf-8") as f:
@@ -319,21 +328,23 @@ def main():
             f.write(f"duration {SCENE_SECONDS}\n")
         f.write(f"file '{frame_paths[-1].resolve()}'\n")
 
-    duration = len(frame_paths) * SCENE_SECONDS
+    base_duration = len(frame_paths) * SCENE_SECONDS
+    duration = max(base_duration, math.ceil(audio_duration + 0.8))
+    extra_duration = max(0, duration - base_duration)
     silent = OUT / "silent.mp4"
     run([
         "ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),
-        "-vf",f"zoompan=z=1+0.00045*on:d={SCENE_SECONDS*FPS}:s={W}x{H}:fps={FPS},format=yuv420p",
-        "-t",str(duration),"-frames:v",str(duration*FPS),"-r",str(FPS),
+        "-vf",f"zoompan=z=1+0.00045*on:d={SCENE_SECONDS*FPS}:s={W}x{H}:fps={FPS},tpad=stop_mode=clone:stop_duration={extra_duration},format=yuv420p",
+        "-t",str(duration),"-r",str(FPS),
         "-c:v","libx264","-pix_fmt","yuv420p",str(silent)
     ])
     final = OUT / "atp-daily-short.mp4"
     run([
         "ffmpeg","-y","-i",str(silent),"-i",str(voice),
         "-filter:a","apad","-t",str(duration),"-c:v","copy",
-        "-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(final)
+        "-c:a","aac","-b:a","160k","-movflags","+faststart",str(final)
     ])
-    print(f"Created multi-character illustrated motion video: {final} ({duration}s, {W}x{H}, {FPS}fps). This is not AI-generated footage.")
+    print(f"Created multi-character illustrated motion video with Piper Hindi neural narration: {final} ({duration}s, {W}x{H}, {FPS}fps). This is not AI-generated footage.")
 
 
 if __name__ == "__main__":
