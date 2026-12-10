@@ -310,7 +310,7 @@ def main():
             "and download hi_IN-rohan-medium before rendering."
         )
     try:
-        from piper_tts import PiperVoice
+        from piper import PiperVoice
         piper_voice = PiperVoice.load(str(model))
         with wave.open(str(voice), "wb") as wav_file:
             piper_voice.synthesize_wav(narration, wav_file)
