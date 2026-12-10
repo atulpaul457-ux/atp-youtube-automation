@@ -264,60 +264,54 @@ def main():
     captions = story.get("scene_captions", [])
     if len(titles) != 6 or len(captions) != 6:
         raise RuntimeError("Daily story must contain exactly six scene titles and captions.")
-    narration = story.get("narration_hi", "").strip()
-    if not narration:
-        raise RuntimeError("Daily Hindi narration is missing.")
+    captions = story.get("scene_captions", [])
+    if len(captions) != 6:
+        raise RuntimeError("Daily story must contain exactly six dialogue lines.")
 
-    frame_paths = []
-    for i, (title, caption) in enumerate(zip(titles, captions)):
-        frame_paths.append(make_frame(i, title, caption, SCENE_KINDS[i], len(titles)))
-
-    # Export editable subtitle file aligned to the six scene cards.
-    def srt_time(seconds):
-        millis = int(round(seconds * 1000))
-        hours, millis = divmod(millis, 3600000)
-        minutes, millis = divmod(millis, 60000)
-        secs, millis = divmod(millis, 1000)
-        return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
-
-    subtitle_lines = []
-    for i, caption in enumerate(captions):
-        subtitle_lines.extend([
-            str(i + 1),
-            f"{srt_time(i * SCENE_SECONDS)} --> {srt_time((i + 1) * SCENE_SECONDS)}",
-            caption,
-            ""
-        ])
-    (OUT / "captions-hi.srt").write_text("\n".join(subtitle_lines), encoding="utf-8")
-
-    # Landscape thumbnail made from the opening illustration, with title text.
-    thumb = Image.new("RGB", (1280, 720), BG_TOP)
-    first = Image.open(frame_paths[0]).convert("RGB")
-    first.thumbnail((405, 720))
-    thumb.paste(first, (0, 0))
-    td = ImageDraw.Draw(thumb)
-    td.rounded_rectangle((440, 115, 1235, 605), radius=42, fill=(12, 25, 45), outline=(101,151,190), width=4)
-    thumb_title = font(62)
-    td.multiline_text((835, 350), wrap(story.get("title_hi", story["topic"]), thumb_title, 700),
-                      font=thumb_title, fill="white", anchor="mm", align="center", spacing=16)
-    thumb.save(OUT / "thumbnail.jpg", quality=92)
-
-    voice = OUT / "voice_hi.wav"
-    model = OUT / "voices" / "hi_IN-rohan-medium.onnx"
-    if not model.exists():
-        raise RuntimeError(
-            "Piper Hindi voice model is missing. The workflow must install piper-tts "
-            "and download hi_IN-rohan-medium before rendering."
-        )
+    # Three recurring characters each have a distinct Hindi neural voice.
+    # Aarav = Rohan, Kabir = Pratham, Meera = Priyamvada.
+    voice_names = ["hi_IN-rohan-medium", "hi_IN-pratham-medium", "hi_IN-priyamvada-medium"]
+    voice_dir = OUT / "voices"
     try:
         from piper_tts import PiperVoice
-        piper_voice = PiperVoice.load(str(model))
+        voices = {}
+        for voice_name in voice_names:
+            model_path = voice_dir / f"{voice_name}.onnx"
+            if not model_path.exists():
+                raise RuntimeError(f"Missing Hindi character voice model: {model_path}")
+            voices[voice_name] = PiperVoice.load(str(model_path))
+
+        # Place one character's own spoken line into each 7-second scene.
+        # Rotate the speaking character so all three voices are heard repeatedly.
+        sample_rate = 22050
+        combined_frames = []
+        silence_frames = int(sample_rate * 0.45)
+        for scene_index, line in enumerate(captions):
+            voice_name = voice_names[scene_index % len(voice_names)]
+            temp_voice = OUT / f"dialogue_{scene_index + 1}.wav"
+            with wave.open(str(temp_voice), "wb") as wav_file:
+                voices[voice_name].synthesize_wav(line, wav_file)
+            with wave.open(str(temp_voice), "rb") as wav_file:
+                if wav_file.getframerate() != sample_rate or wav_file.getnchannels() != 1 or wav_file.getsampwidth() != 2:
+                    raise RuntimeError(f"Unexpected audio format in {temp_voice}")
+                spoken_frames = wav_file.readframes(wav_file.getnframes())
+            max_scene_frames = sample_rate * SCENE_SECONDS
+            leading = b"\\x00\\x00" * silence_frames
+            remaining_frames = max_scene_frames - silence_frames - (len(spoken_frames) // 2)
+            if remaining_frames < 0:
+                raise RuntimeError(f"Dialogue line is too long for scene {scene_index + 1}: {line}")
+            combined_frames.append(leading + spoken_frames + (b"\\x00\\x00" * remaining_frames))
+
+        voice = OUT / "voice_hi.wav"
         with wave.open(str(voice), "wb") as wav_file:
-            piper_voice.synthesize_wav(narration, wav_file)
+            wav_file.setnchannels(1)
+            wav_file.setsampwidth(2)
+            wav_file.setframerate(sample_rate)
+            wav_file.writeframes(b"".join(combined_frames))
     except Exception as exc:
-        raise RuntimeError(f"Piper Hindi neural voice generation failed: {exc}") from exc
+        raise RuntimeError(f"Three-character Hindi dialogue generation failed: {exc}") from exc
     if not voice.exists() or voice.stat().st_size == 0:
-        raise RuntimeError("Piper did not produce a valid Hindi voice file.")
+        raise RuntimeError("Piper did not produce a valid multi-character Hindi dialogue track.")
     with wave.open(str(voice), "rb") as wav_file:
         audio_duration = wav_file.getnframes() / float(wav_file.getframerate())
 
@@ -367,7 +361,7 @@ def main():
     if int(video_stream.get("width", 0)) != W or int(video_stream.get("height", 0)) != H:
         raise RuntimeError("Final MP4 dimensions are not 720x1280.")
 
-    print(f"Created multi-character illustrated motion video with Piper Hindi neural narration: {final} ({duration}s, {W}x{H}, {FPS}fps). This is not AI-generated footage.")
+    print(f"Created multi-character illustrated motion video with three distinct Piper Hindi character voices: {final} ({duration}s, {W}x{H}, {FPS}fps). This is not AI-generated footage.")
 
 
 if __name__ == "__main__":
