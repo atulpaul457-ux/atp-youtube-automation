@@ -25,7 +25,7 @@ jobs:
       - name: Install video and Hindi voice tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core
+          sudo apt-get install -y ffmpeg espeak-ng-data fonts-noto-core
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -33,7 +33,17 @@ jobs:
           python-version: "3.x"
 
       - name: Install Python dependencies
-        run: python -m pip install --upgrade pip pillow
+        run: python -m pip install --upgrade pip pillow 'piper-tts>=1.5'
+
+      - name: Download Hindi neural voice model
+        run: |
+          mkdir -p output/voices
+          curl --fail --location --retry 3 \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx \
+            --output output/voices/hi_IN-rohan-medium.onnx
+          curl --fail --location --retry 3 \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx.json \
+            --output output/voices/hi_IN-rohan-medium.onnx.json
 
       - name: Fetch public India trending search topics
         continue-on-error: true
