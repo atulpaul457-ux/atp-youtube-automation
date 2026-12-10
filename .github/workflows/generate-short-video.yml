@@ -43,12 +43,18 @@ jobs:
           from piper_tts.download_voices import download_voice
           voice_dir = Path("output/voices")
           voice_dir.mkdir(parents=True, exist_ok=True)
-          download_voice("hi_IN-rohan-medium", voice_dir)
-          model = voice_dir / "hi_IN-rohan-medium.onnx"
-          config = voice_dir / "hi_IN-rohan-medium.onnx.json"
-          if not model.is_file() or not config.is_file():
-              raise SystemExit("Hindi Piper voice model download did not produce both required files.")
-          print(f"Verified Hindi neural voice: {model} ({model.stat().st_size} bytes)")
+          voice_names = [
+              "hi_IN-rohan-medium",
+              "hi_IN-pratham-medium",
+              "hi_IN-priyamvada-medium",
+          ]
+          for voice_name in voice_names:
+              download_voice(voice_name, voice_dir)
+              model = voice_dir / f"{voice_name}.onnx"
+              config = voice_dir / f"{voice_name}.onnx.json"
+              if not model.is_file() or not config.is_file():
+                  raise SystemExit(f"Hindi Piper voice download incomplete: {voice_name}")
+              print(f"Verified Hindi character voice: {voice_name} ({model.stat().st_size} bytes)")
           PY
 
       - name: Fetch public India trending search topics
