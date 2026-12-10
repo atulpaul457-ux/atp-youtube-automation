@@ -166,8 +166,8 @@ def main():
     if frame_no != TOTAL_FRAMES: raise RuntimeError(f"Frame count mismatch: {frame_no}")
     final=OUT/"atp-daily-short.mp4"
     subprocess.run(["ffmpeg","-y","-framerate",str(FPS),"-i",str(FRAMES/"frame_%05d.png"),
-                    "-i",str(voice),"-vf","format=yuv420p","-c:v","libx264","-preset","ultrafast",
-                    "-crf","23","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(final)],check=True)
+                    "-i",str(voice),"-vf","format=yuv420p","-af","apad","-t",str(SECONDS_PER_SCENE*6),"-c:v","libx264","-preset","ultrafast",
+                    "-crf","23","-c:a","aac","-b:a","160k","-movflags","+faststart",str(final)],check=True)
     thumb=first_frame.resize((405,720))
     canvas=Image.new("RGB",(1280,720),(24,43,73)); canvas.paste(thumb,(0,0))
     td=ImageDraw.Draw(canvas); rounded(td,(440,110,1235,610),36,(12,25,45),(101,151,190),4)
