@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'scripts/render_short.py'
+      - 'scripts/animate_characters.py'
       - 'scripts/generate_ideas.py'
       - 'scripts/fetch_trends.py'
       - '.github/workflows/generate-short-video.yml'
