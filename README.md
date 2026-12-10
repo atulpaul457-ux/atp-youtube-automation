@@ -39,11 +39,11 @@ Public uploads are blocked unless the repository variable `ALLOW_PUBLIC_UPLOAD` 
 
 ## Honest limitations
 
-- The renderer creates programmatic cartoon illustrations with multiple characters in selected scenes and a slow camera zoom; it is still not true AI-generated 3D animation or character-to-character animated acting.
+- The renderer creates programmatic cartoon still illustrations with multiple characters in selected scenes and a slow camera zoom; characters do not yet have true frame-by-frame acting, dialogue lip-sync, or AI-generated 3D animation.
 - The story selection rotates a finite library of original templates; it is not unlimited creative generation.
 - Google Trends is a search-interest signal, not YouTube view analytics or a guarantee of virality. Feed access can fail.
 - The workflow does not read private channel analytics, guarantee views/subscribers, or publish videos automatically.
-- Hindi eSpeak narration is synthetic and may sound robotic; review pronunciation and audio timing before publishing. A natural human-like voice requires a suitable voice-generation provider.
+- Hindi narration currently uses the Piper Rohan medium neural voice. It is neural TTS, not a recorded human voice; review pronunciation and audio timing before publishing. A more natural voice may require a different voice-generation provider.
 - YouTube upload requires owner-authorized OAuth credentials and is not active until those are configured.
 
 Review every video and its metadata before publication. Use only media you have permission to use.
