@@ -37,13 +37,17 @@ It requires the channel owner to:
 
 Public uploads are blocked unless the repository variable `ALLOW_PUBLIC_UPLOAD` is explicitly set to `yes`. Never put OAuth tokens, passwords or API secrets in source files or chat. No YouTube account is connected by this repository change alone.
 
+## Cinematic 3D target brief
+
+A separate Hindi production brief for the requested cinematic 3D animal-story style is available at [docs/CINEMATIC_3D_SHORTS_PROMPT_PACK_HI.md](docs/CINEMATIC_3D_SHORTS_PROMPT_PACK_HI.md). It includes character continuity notes, six connected clip prompts, Hindi dialogue, audio direction, and export/review requirements. This is a prompt/production brief, not generated 3D footage.
+
 ## Honest limitations
 
-- The renderer creates programmatic cartoon still illustrations with multiple characters in selected scenes and a slow camera zoom; characters do not yet have true frame-by-frame acting, dialogue lip-sync, or AI-generated 3D animation.
+- The current renderer is procedural 2D animation, not cinematic AI-generated 3D footage. It does not provide realistic 3D animal characters or true dialogue lip-sync. The separate 3D brief documents the target but does not generate the footage.
 - The story selection rotates a finite library of original templates; it is not unlimited creative generation.
 - Google Trends is a search-interest signal, not YouTube view analytics or a guarantee of virality. Feed access can fail.
 - The workflow does not read private channel analytics, guarantee views/subscribers, or publish videos automatically.
-- Hindi narration currently uses the Piper Rohan medium neural voice. It is neural TTS, not a recorded human voice; review pronunciation and audio timing before publishing. A more natural voice may require a different voice-generation provider.
+- Hindi dialogue/narration is synthetic TTS, not recorded human performance. Review voice identity, pronunciation, timing and synchronization before publishing; the existing render is not equivalent to character-specific cinematic voice acting.
 - YouTube upload requires owner-authorized OAuth credentials and is not active until those are configured.
 
 Review every video and its metadata before publication. Use only media you have permission to use.
